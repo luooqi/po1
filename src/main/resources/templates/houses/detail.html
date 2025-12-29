@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>房源详情 - 老年人房屋租售系统</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <link rel="stylesheet" th:href="@{/css/speech-synthesis.css}">
+  <style>
+    .house-gallery {
+      margin-bottom: 20px;
+    }
+    .house-gallery img {
+      width: 100%;
+      height: 400px;
+      object-fit: cover;
+      border-radius: 8px;
+    }
+    .house-info {
+      padding: 20px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+      border-radius: 8px;
+    }
+    .house-feature {
+      margin: 10px 0;
+      padding: 5px 0;
+      border-bottom: 1px dashed #eee;
+    }
+    .contact-btn {
+      margin-top: 20px;
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+<div class="container mt-4">
+  <!-- 导航回列表 -->
+  <div class="mb-4">
+    <a th:href="@{/houses}" class="text-decoration-none">
+      <i class="fa fa-arrow-left"></i> 返回房源列表
+    </a>
+  </div>
+
+  <!-- 房源不存在的错误提示 -->
+  <div th:if="${house == null}" class="alert alert-danger text-center">
+    <h4><i class="fa fa-exclamation-triangle"></i> 房源不存在</h4>
+    <p>抱歉，您访问的房源不存在或已被删除。</p>
+    <a th:href="@{/houses}" class="btn btn-primary">
+      <i class="fa fa-home"></i> 返回房源列表
+    </a>
+  </div>
+
+  <!-- 房源图片 -->
+  <div class="house-gallery" th:if="${house != null}">
+    <img th:if="${house.images != null and !#strings.isEmpty(house.images)}"
+         th:src="@{/uploads/houses/{name}(name=${#strings.contains(house.images, ',') ? #strings.substringBefore(house.images, ',') : house.images})}" 
+         alt="房源封面图" 
+         th:onerror="'this.src=\'' + @{/images/default-house.jpg} + '\''">
+    <img th:unless="${house.images != null and !#strings.isEmpty(house.images)}"
+         th:src="@{/images/default-house.jpg}" 
+         alt="房源封面图">
+  </div>
+
+  <div class="row" th:if="${house != null}">
+    <!-- 房源基本信息 -->
+    <div class="col-md-8">
+      <div class="house-info">
+        <h2 th:text="${house.title ?: '房源标题未提供'}" class="mb-4"></h2>
+
+        <div class="house-feature">
+          <strong>价格：</strong>
+          <span class="text-primary fs-5" th:text="${house.price != null ? house.price + ' 元/月' : '价格面议'}"></span>
+        </div>
+
+        <div class="house-feature">
+          <strong>地址：</strong>
+          <span th:text="${house.address ?: '地址未提供'}"></span>
+        </div>
+
+        <div class="house-feature">
+          <strong>房间数：</strong>
+          <span th:text="${house.roomCount != null ? house.roomCount.toString() + ' 室' : '房间数未提供'}"></span>
+        </div>
+
+        <div class="house-feature">
+          <strong>面积：</strong>
+          <span th:text="${house.area != null ? house.area + ' 平方米' : '面积未提供'}"></span>
+        </div>
+
+        <!-- 适老化设施标签 -->
+        <div class="house-feature">
+          <strong>适老化设施：</strong>
+          <div class="mt-2">
+            <span th:if="${house.hasElevator}" class="badge bg-success me-2 mb-1">
+              <i class="fas fa-elevator"></i> 有电梯
+            </span>
+            <span th:if="${house.hasHandrail}" class="badge bg-success me-2 mb-1">
+              <i class="fas fa-hand-holding"></i> 扶手安装
+            </span>
+            <span th:if="${house.hasNonSlipFloor}" class="badge bg-success me-2 mb-1">
+              <i class="fas fa-shoe-prints"></i> 防滑地板
+            </span>
+            <span th:if="${house.hasEmergencyCall}" class="badge bg-success me-2 mb-1">
+              <i class="fas fa-phone-alt"></i> 紧急呼叫系统
+            </span>
+            <span th:if="${house.hasWheelchairAccess}" class="badge bg-success me-2 mb-1">
+              <i class="fas fa-wheelchair"></i> 轮椅通道
+            </span>
+            <span th:if="${house.hasGrabBars}" class="badge bg-success me-2 mb-1">
+              <i class="fas fa-grip-horizontal"></i> 抓握扶手
+            </span>
+            <span th:if="${house.hasLowThreshold}" class="badge bg-success me-2 mb-1">
+              <i class="fas fa-level-down-alt"></i> 低门槛设计
+            </span>
+            <span th:if="${house.hasWideEntrance}" class="badge bg-success me-2 mb-1">
+              <i class="fas fa-door-open"></i> 宽敞入口
+            </span>
+            <span th:unless="${house.hasElevator or house.hasHandrail or house.hasNonSlipFloor or house.hasEmergencyCall or house.hasWheelchairAccess or house.hasGrabBars or house.hasLowThreshold or house.hasWideEntrance}" class="text-muted">
+              暂无适老化设施信息
+            </span>
+          </div>
+        </div>
+
+        <div class="house-feature">
+          <strong>发布时间：</strong>
+          <span th:text="${house.createTime != null ? #dates.format(house.createTime, 'yyyy-MM-dd') : '时间未知'}"></span>
+        </div>
+
+        <div class="mt-4">
+          <strong>房源描述：</strong>
+          <p th:text="${house.description ?: '暂无描述'}" class="mt-2 text-muted"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 房东信息及操作 -->
+    <div class="col-md-4">
+      <div class="card">
+        <div class="card-body text-center">
+          <h5 class="card-title">房东信息</h5>
+          <img src="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/icons/person-circle.svg"
+               alt="房东头像" style="width: 80px; height: 80px;" class="mb-3">
+          <p th:text="${house.seller != null and house.seller.name != null ? house.seller.name : '房东信息未提供'}" class="fs-5"></p>
+          <p>
+            <span>联系电话：</span>
+            <span th:text="${house.seller != null and house.seller.phone != null ? house.seller.phone : '未提供'}"></span>
+          </p>
+
+          <button class="btn btn-primary contact-btn"
+                  th:if="${house.seller != null and house.seller.id != null}"
+                  th:data-seller-id="${house.seller.id}"
+                  th:data-seller-name="${house.seller.name != null ? house.seller.name : '房东'}"
+                  onclick="contactSeller(this)">
+            <i class="fa fa-comments"></i> 联系房东
+          </button>
+          
+          <button class="btn btn-secondary contact-btn"
+                  th:unless="${house.seller != null and house.seller.id != null}"
+                  disabled>
+            <i class="fa fa-comments"></i> 房东信息不可用
+          </button>
+
+          <button class="btn btn-success contact-btn mt-2">
+            <i class="fa fa-heart"></i> 收藏房源
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+function contactSeller(button) {
+    const sellerId = button.getAttribute('data-seller-id');
+    const sellerName = button.getAttribute('data-seller-name');
+    window.location.href = '/housing/messages/chat?targetUserId=' + sellerId + '&targetUserNickname=' + encodeURIComponent(sellerName);
+}
+</script>
+<script th:src="@{/housing/js/speech-synthesis.js}"></script>
+</body>
+</html>

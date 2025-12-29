@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>登录 - 老年人房屋租售系统</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css">
+    <style>
+        .login-container {
+            max-width: 500px;
+            margin: 50px auto;
+            padding: 20px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            border-radius: 8px;
+        }
+        .tab-content {
+            padding: 20px 0;
+        }
+        .qr-code-container {
+            text-align: center;
+            padding: 20px;
+        }
+        #qrCodeImage {
+            width: 200px;
+            height: 200px;
+            margin: 0 auto;
+        }
+        .error-message {
+            color: #dc3545;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="login-container">
+        <h2 class="text-center mb-4">老年人房屋租售系统</h2>
+
+        <!-- 错误消息 -->
+        <div th:if="${error}" class="alert alert-danger text-center error-message">
+            <th:block th:text="${error}"></th:block>
+        </div>
+
+        <!-- 成功消息 -->
+        <div th:if="${success}" class="alert alert-success text-center">
+            <th:block th:text="${success}"></th:block>
+        </div>
+
+        <!-- 登录选项卡 -->
+        <ul class="nav nav-tabs" id="loginTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="password-tab" data-bs-toggle="tab"
+                        data-bs-target="#password-login" type="button" role="tab">
+                    账号密码登录
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="qr-tab" data-bs-toggle="tab"
+                        data-bs-target="#qr-login" type="button" role="tab">
+                    微信扫码登录
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content" id="loginTabsContent">
+            <!-- 账号密码登录 -->
+            <div class="tab-pane fade show active" id="password-login" role="tabpanel">
+                <form action="/housing/auth/login" method="post">
+                    <div class="mb-3">
+                        <label for="username" class="form-label">用户名</label>
+                        <input type="text" class="form-control" id="username"
+                               name="username" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">密码</label>
+                        <input type="password" class="form-control" id="password"
+                               name="password" required>
+                    </div>
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">登录</button>
+                    </div>
+                </form>
+
+                <div class="text-center mt-3">
+                    <a href="/housing/auth/register" class="text-decoration-none">还没有账号？注册</a>
+                </div>
+            </div>
+
+            <!-- 微信扫码登录 -->
+            <div class="tab-pane fade" id="qr-login" role="tabpanel">
+                <div class="qr-code-container">
+                    <!-- 公众号关注提示和二维码 -->
+                    <div class="text-center mb-3">
+                        <p class="mb-2">请先关注公众号，如已关注请扫下方二维码</p>
+                        <div class="mb-3">
+                            <img src="/housing/images/wechat-qr-code.jpg" alt="微信公众号二维码" style="width: 150px; height: 150px; border: 1px solid #ddd; border-radius: 8px;">
+                        </div>
+                        <p class="text-muted small">扫码关注公众号</p>
+                    </div>
+                    
+                    <!-- 分隔线 -->
+                    <hr class="my-3">
+                    
+                    <!-- 登录二维码 -->
+                    <p>请使用微信扫描下方二维码登录</p>
+                    <div id="qrCodeImage">
+                        <!-- 微信授权二维码将通过JavaScript生成 -->
+                        <canvas id="qrCodeCanvas" width="200" height="200"></canvas>
+                    </div>
+                    <p class="text-muted mt-2">二维码有效期为120秒</p>
+                    <button class="btn btn-sm btn-secondary mt-2" id="refreshQrCode">
+                        刷新二维码
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+
+<script>
+    // 生成微信扫码登录二维码
+    let wechatState;
+    let checkLoginInterval;
+    let qrCodeExpireTimer;
+
+    function generateQrCode() {
+        // 清除之前的定时器
+        if (checkLoginInterval) clearInterval(checkLoginInterval);
+        if (qrCodeExpireTimer) clearTimeout(qrCodeExpireTimer);
+
+        // 调用后端生成微信授权状态码
+        $.get("/housing/wechat/generate-state", function(data) {
+            wechatState = data.state;
+
+            // 生成微信授权二维码，内容为微信授权URL
+            const wechatAuthUrl = "https://open.weixin.qq.com/connect/oauth2/authorize" +
+                "?appid=wx5184b7187452c080" +
+                "&redirect_uri=" + encodeURIComponent("http://zufangzi.free.idcfengye.com/housing/wechat/callback") +
+                "&response_type=code" +
+                "&scope=snsapi_userinfo" +
+                "&state=" + wechatState +
+                "#wechat_redirect";
+
+            // 生成二维码到canvas
+            const canvas = document.getElementById('qrCodeCanvas');
+            QRCode.toCanvas(canvas, wechatAuthUrl, {
+                width: 200,
+                margin: 2,
+                color: {
+                    dark: '#000000',
+                    light: '#FFFFFF'
+                }
+            }, function (error) {
+                if (error) {
+                    console.error('QR Code generation error:', error);
+                    // 如果生成失败，显示错误信息
+                    const ctx = canvas.getContext('2d');
+                    ctx.fillStyle = '#f8f9fa';
+                    ctx.fillRect(0, 0, 200, 200);
+                    ctx.fillStyle = '#dc3545';
+                    ctx.font = '14px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('二维码生成失败', 100, 90);
+                    ctx.fillText('请刷新重试', 100, 110);
+                } else {
+                    console.log('WeChat QR Code generated successfully');
+                }
+            });
+
+            // 定时检查是否已扫码登录
+            checkLoginInterval = setInterval(checkLoginStatus, 2000);
+
+            // 120秒后二维码过期
+            qrCodeExpireTimer = setTimeout(function() {
+                alert("二维码已过期，请刷新");
+                generateQrCode(); // 自动刷新
+            }, 120000);
+        }).fail(function(xhr, status, error) {
+            console.error('Failed to generate WeChat state:', error);
+            alert('生成微信授权二维码失败，请重试');
+        });
+    }
+
+    // 检查登录状态
+    function checkLoginStatus() {
+        $.get("/housing/wechat/check-login?state=" + wechatState, function(data) {
+            if (data.loggedIn) {
+                clearInterval(checkLoginInterval);
+                // 先验证session状态再跳转
+                $.get("/housing/wechat/status", function(sessionData) {
+                    console.log("Session status:", sessionData);
+                    if (sessionData.loggedIn) {
+                        window.location.href = "/housing/home";
+                    } else {
+                        console.error("Session not found after login");
+                        alert("登录状态异常，请重新登录");
+                        location.reload();
+                    }
+                }).fail(function() {
+                    console.error("Failed to check session status");
+                    window.location.href = "/housing/home"; // 仍然尝试跳转
+                });
+            }
+        });
+    }
+
+    // 页面加载时绑定事件
+    $(document).ready(function() {
+        // 点击微信扫码登录标签时生成二维码
+        $("#qr-tab").click(function() {
+            setTimeout(function() {
+                generateQrCode();
+            }, 100); // 延迟一点时间确保标签页切换完成
+        });
+
+        // 刷新二维码按钮
+        $("#refreshQrCode").click(function() {
+            generateQrCode();
+        });
+    });
+</script>
+</body>
+</html>

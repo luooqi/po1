@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>房源列表 - 老年人房屋租售系统</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/speech-synthesis.css}">
+    <style>
+        .house-card {
+            margin-bottom: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            transition: box-shadow 0.3s ease;
+        }
+        .house-card:hover {
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        .house-img {
+            height: 200px;
+            object-fit: cover;
+        }
+        .filter-section {
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .filter-checkbox {
+            margin-right: 15px;
+            margin-bottom: 10px;
+        }
+        .filter-checkbox input[type="checkbox"] {
+            margin-right: 5px;
+        }
+        .elderly-badge {
+            font-size: 0.75rem;
+            margin-right: 5px;
+            margin-bottom: 3px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2 class="text-center mb-4">房源列表</h2>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <!-- 修正发布房源链接，与控制器 /houses/add 匹配 -->
+            <a th:href="@{/houses/add}" class="btn btn-primary">
+                <i class="fa fa-plus"></i> 发布房源
+            </a>
+            <!-- 回到首页按钮 -->
+            <a th:href="@{/}" class="btn btn-outline-secondary ms-2">
+                <i class="fa fa-home"></i> 回到首页
+            </a>
+        </div>
+        <div class="input-group" style="width: 300px;">
+            <input type="text" class="form-control" placeholder="搜索房源..." id="searchInput"
+                   th:value="${keyword}"> <!-- 回显搜索关键词 -->
+            <button class="btn btn-outline-primary" type="button" id="searchBtn">
+                <i class="fa fa-search"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- 适老化设施筛选区域 -->
+    <div class="filter-section">
+        <h6 class="mb-3"><i class="fas fa-filter"></i> 适老化设施筛选</h6>
+        <div class="row">
+            <div class="col-md-3">
+                <label class="filter-checkbox">
+                    <input type="checkbox" id="hasElevator" value="hasElevator">
+                    <i class="fas fa-elevator"></i> 有电梯
+                </label>
+            </div>
+            <div class="col-md-3">
+                <label class="filter-checkbox">
+                    <input type="checkbox" id="hasHandrail" value="hasHandrail">
+                    <i class="fas fa-hand-holding"></i> 扶手安装
+                </label>
+            </div>
+            <div class="col-md-3">
+                <label class="filter-checkbox">
+                    <input type="checkbox" id="hasNonSlipFloor" value="hasNonSlipFloor">
+                    <i class="fas fa-shoe-prints"></i> 防滑地板
+                </label>
+            </div>
+            <div class="col-md-3">
+                <label class="filter-checkbox">
+                    <input type="checkbox" id="hasEmergencyCall" value="hasEmergencyCall">
+                    <i class="fas fa-phone-alt"></i> 紧急呼叫系统
+                </label>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-md-3">
+                <label class="filter-checkbox">
+                    <input type="checkbox" id="hasWheelchairAccess" value="hasWheelchairAccess">
+                    <i class="fas fa-wheelchair"></i> 轮椅通道
+                </label>
+            </div>
+            <div class="col-md-3">
+                <label class="filter-checkbox">
+                    <input type="checkbox" id="hasGrabBars" value="hasGrabBars">
+                    <i class="fas fa-grip-horizontal"></i> 抓握扶手
+                </label>
+            </div>
+            <div class="col-md-3">
+                <label class="filter-checkbox">
+                    <input type="checkbox" id="hasLowThreshold" value="hasLowThreshold">
+                    <i class="fas fa-level-down-alt"></i> 低门槛设计
+                </label>
+            </div>
+            <div class="col-md-3">
+                <label class="filter-checkbox">
+                    <input type="checkbox" id="hasWideEntrance" value="hasWideEntrance">
+                    <i class="fas fa-door-open"></i> 宽敞入口
+                </label>
+            </div>
+        </div>
+        <div class="mt-3">
+            <button class="btn btn-primary btn-sm" id="applyFilters">
+                <i class="fas fa-search"></i> 应用筛选
+            </button>
+            <button class="btn btn-outline-secondary btn-sm ms-2" id="clearFilters">
+                <i class="fas fa-times"></i> 清除筛选
+            </button>
+        </div>
+    </div>
+
+    <div class="row" id="houseList">
+        <!-- 房源卡片会通过JavaScript动态加载 -->
+    </div>
+
+    <div class="d-flex justify-content-center mt-4">
+        <nav aria-label="Page navigation example">
+            <ul class="pagination" id="pagination">
+                <!-- 分页按钮会通过JavaScript动态生成 -->
+            </ul>
+        </nav>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"></script>
+
+<script>
+    let currentPage = 1;
+    const pageSize = 6;
+
+    // 加载房源列表
+    function loadHouseList() {
+        const keyword = $('#searchInput').val().trim();
+        const filters = getSelectedFilters();
+        
+        let url = `/housing/houses/list/api`;
+        let params = [];
+        
+        if (keyword) {
+            params.push(`keyword=${encodeURIComponent(keyword)}`);
+        }
+        
+        // 添加适老化设施筛选参数
+        Object.keys(filters).forEach(key => {
+            if (filters[key]) {
+                params.push(`${key}=true`);
+            }
+        });
+        
+        if (params.length > 0) {
+            url += '?' + params.join('&');
+        }
+        
+        $.get(url, function(houses) {
+            // 确保houses是数组
+            if (!Array.isArray(houses)) {
+                console.error('返回的数据不是数组:', houses);
+                $('#houseList').html(`<div class="col-12 text-center py-5"><p>数据格式错误</p></div>`);
+                return;
+            }
+
+            // 手动构造分页结构
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = startIndex + pageSize;
+            const paginatedHouses = houses.slice(startIndex, endIndex);
+            
+            const data = {
+                content: paginatedHouses,
+                totalPages: Math.ceil(houses.length / pageSize),
+                totalElements: houses.length
+            };
+
+            renderHouseList(data);
+            renderPagination(data.totalPages);
+        }).fail(function(xhr, status, error) {
+            console.error('加载房源失败:', error);
+            $('#houseList').html(`<div class="col-12 text-center py-5"><p>加载房源失败</p></div>`);
+        });
+    }
+    
+    // 获取选中的筛选条件
+    function getSelectedFilters() {
+        return {
+            hasElevator: $('#hasElevator').is(':checked'),
+            hasHandrail: $('#hasHandrail').is(':checked'),
+            hasNonSlipFloor: $('#hasNonSlipFloor').is(':checked'),
+            hasEmergencyCall: $('#hasEmergencyCall').is(':checked'),
+            hasWheelchairAccess: $('#hasWheelchairAccess').is(':checked'),
+            hasGrabBars: $('#hasGrabBars').is(':checked'),
+            hasLowThreshold: $('#hasLowThreshold').is(':checked'),
+            hasWideEntrance: $('#hasWideEntrance').is(':checked')
+        };
+    }
+
+
+
+    // 渲染房源列表（修正Thymeleaf语法在JS中的问题）
+    function renderHouseList(data) {
+        const houseList = data.content;
+        const totalPages = data.totalPages;
+
+        let html = '';
+        if (houseList.length === 0) {
+            html = `<div class="col-12 text-center py-5"><p>没有找到相关房源</p></div>`;
+        } else {
+            houseList.forEach(house => {
+                // 生成适老化设施标签
+                let elderlyFacilities = '';
+                if (house.hasElevator) elderlyFacilities += '<span class="badge bg-success elderly-badge"><i class="fas fa-elevator"></i> 电梯</span>';
+                if (house.hasHandrail) elderlyFacilities += '<span class="badge bg-success elderly-badge"><i class="fas fa-hand-holding"></i> 扶手</span>';
+                if (house.hasNonSlipFloor) elderlyFacilities += '<span class="badge bg-success elderly-badge"><i class="fas fa-shoe-prints"></i> 防滑</span>';
+                if (house.hasEmergencyCall) elderlyFacilities += '<span class="badge bg-success elderly-badge"><i class="fas fa-phone-alt"></i> 紧急呼叫</span>';
+                if (house.hasWheelchairAccess) elderlyFacilities += '<span class="badge bg-success elderly-badge"><i class="fas fa-wheelchair"></i> 轮椅通道</span>';
+                if (house.hasGrabBars) elderlyFacilities += '<span class="badge bg-success elderly-badge"><i class="fas fa-grip-horizontal"></i> 抓握扶手</span>';
+                if (house.hasLowThreshold) elderlyFacilities += '<span class="badge bg-success elderly-badge"><i class="fas fa-level-down-alt"></i> 低门槛</span>';
+                if (house.hasWideEntrance) elderlyFacilities += '<span class="badge bg-success elderly-badge"><i class="fas fa-door-open"></i> 宽敞入口</span>';
+                
+                // 注意：JS中不能使用Thymeleaf的${}，直接用JS变量拼接
+                const firstImage = house.images ? house.images.split(',')[0] : null;
+                html += `
+                <div class="col-md-4">
+                    <div class="card house-card">
+                        <!-- 图片路径直接使用JS变量 -->
+                        <img src="${firstImage ? '/housing/uploads/houses/' + firstImage : 'https://picsum.photos/400/200?grayscale'}"
+                             class="card-img-top house-img" alt="${house.title}">
+                        <div class="card-body">
+                            <h5 class="card-title">${house.title}</h5>
+                            <p class="card-text text-muted">${house.address}</p>
+                            ${elderlyFacilities ? `<div class="mb-2">${elderlyFacilities}</div>` : ''}
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="text-primary font-weight-bold">${house.price} 元/月</span>
+                                <!-- 详情页链接使用控制器的 /houses/{id} 路径 -->
+                                <a href="/housing/houses/${house.id}" class="btn btn-sm btn-primary">
+                                    查看详情
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                `;
+            });
+        }
+        $('#houseList').html(html);
+    }
+
+    // 生成分页
+    function renderPagination(totalPages) {
+        let paginationHtml = '';
+
+        if (currentPage > 1) {
+            paginationHtml += `<li class="page-item"><a class="page-link" href="#" data-page="${currentPage - 1}">上一页</a></li>`;
+        }
+
+        for (let i = 1; i <= totalPages; i++) {
+            const activeClass = i === currentPage ? 'active' : '';
+            paginationHtml += `<li class="page-item ${activeClass}"><a class="page-link" href="#" data-page="${i}">${i}</a></li>`;
+        }
+
+        if (currentPage < totalPages) {
+            paginationHtml += `<li class="page-item"><a class="page-link" href="#" data-page="${currentPage + 1}">下一页</a></li>`;
+        }
+
+        $('#pagination').html(paginationHtml);
+    }
+
+    // 页面加载完成后
+    $(document).ready(function() {
+        loadHouseList();
+
+        // 分页点击事件
+        $(document).on('click', '#pagination .page-link', function(e) {
+            e.preventDefault();
+            const page = $(this).data('page');
+            if (page) {
+                currentPage = page;
+                loadHouseList();
+            }
+        });
+
+        // 搜索按钮点击事件
+        $('#searchBtn').click(function() {
+            currentPage = 1;
+            loadHouseList();
+        });
+
+        // 回车键搜索
+        $('#searchInput').keypress(function(e) {
+            if (e.which === 13) {
+                currentPage = 1;
+                loadHouseList();
+            }
+        });
+
+        // 应用筛选按钮点击事件
+        $('#applyFilters').click(function() {
+            currentPage = 1;
+            loadHouseList();
+        });
+
+        // 清除筛选按钮点击事件
+        $('#clearFilters').click(function() {
+            // 清除所有筛选条件
+            $('.filter-checkbox input[type="checkbox"]').prop('checked', false);
+            currentPage = 1;
+            loadHouseList();
+        });
+    });
+</script>
+<script th:src="@{/js/speech-synthesis.js}"></script>
+</body>
+</html>

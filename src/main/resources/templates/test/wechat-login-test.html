@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>微信登录测试页面</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css">
+    <style>
+        .test-container {
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .qr-code-container {
+            text-align: center;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        .test-result {
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 5px;
+        }
+        .success {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+<div class="container test-container">
+    <h2 class="text-center mb-4">微信扫码登录测试</h2>
+    
+    <div class="card">
+        <div class="card-header">
+            <h5>测试步骤</h5>
+        </div>
+        <div class="card-body">
+            <ol>
+                <li>点击"生成微信授权二维码"按钮</li>
+                <li>使用微信扫描生成的二维码</li>
+                <li>在微信中确认授权</li>
+                <li>观察页面是否自动跳转到首页</li>
+            </ol>
+        </div>
+    </div>
+
+    <div class="qr-code-container">
+        <h5>微信授权二维码</h5>
+        <canvas id="qrCodeCanvas" width="200" height="200"></canvas>
+        <div class="mt-3">
+            <button class="btn btn-primary" id="generateQrBtn">生成微信授权二维码</button>
+            <button class="btn btn-secondary ms-2" id="refreshQrBtn">刷新二维码</button>
+        </div>
+        <p class="text-muted mt-2">二维码有效期为120秒</p>
+    </div>
+
+    <div id="testResults">
+        <!-- 测试结果将显示在这里 -->
+    </div>
+
+    <div class="card mt-4">
+        <div class="card-header">
+            <h5>测试状态</h5>
+        </div>
+        <div class="card-body">
+            <div id="statusInfo">
+                <p>状态：<span id="currentStatus">未开始</span></p>
+                <p>微信State：<span id="wechatState">未生成</span></p>
+                <p>登录检查：<span id="loginCheck">未开始</span></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+
+<script>
+    let wechatState;
+    let checkLoginInterval;
+    let qrCodeExpireTimer;
+
+    function addTestResult(message, isSuccess = true) {
+        const resultDiv = $('<div class="test-result ' + (isSuccess ? 'success' : 'error') + '">' + message + '</div>');
+        $('#testResults').append(resultDiv);
+    }
+
+    function updateStatus(status) {
+        $('#currentStatus').text(status);
+    }
+
+    function generateQrCode() {
+        updateStatus('正在生成微信授权状态码...');
+        
+        // 清除之前的定时器
+        if (checkLoginInterval) clearInterval(checkLoginInterval);
+        if (qrCodeExpireTimer) clearTimeout(qrCodeExpireTimer);
+
+        // 调用后端生成微信授权状态码
+        $.get("/housing/wechat/generate-state", function(data) {
+            if (data.success) {
+                wechatState = data.state;
+                $('#wechatState').text(wechatState);
+                addTestResult('✓ 成功生成微信授权状态码: ' + wechatState);
+                updateStatus('正在生成二维码...');
+
+                // 生成微信授权二维码，内容为微信授权URL
+                const wechatAuthUrl = "https://open.weixin.qq.com/connect/oauth2/authorize" +
+                    "?appid=wx5184b7187452c080" +
+                    "&redirect_uri=" + encodeURIComponent("http://zufangzi.free.idcfengye.com/housing/wechat/callback") +
+                    "&response_type=code" +
+                    "&scope=snsapi_userinfo" +
+                    "&state=" + wechatState +
+                    "#wechat_redirect";
+
+                // 生成二维码到canvas
+                const canvas = document.getElementById('qrCodeCanvas');
+                QRCode.toCanvas(canvas, wechatAuthUrl, {
+                    width: 200,
+                    margin: 2,
+                    color: {
+                        dark: '#000000',
+                        light: '#FFFFFF'
+                    }
+                }, function (error) {
+                    if (error) {
+                        console.error('QR Code generation error:', error);
+                        addTestResult('✗ 二维码生成失败: ' + error.message, false);
+                        updateStatus('二维码生成失败');
+                    } else {
+                        addTestResult('✓ 微信授权二维码生成成功');
+                        updateStatus('等待微信扫码...');
+                        
+                        // 定时检查是否已扫码登录
+                        checkLoginInterval = setInterval(checkLoginStatus, 2000);
+                        $('#loginCheck').text('每2秒检查一次');
+
+                        // 120秒后二维码过期
+                        qrCodeExpireTimer = setTimeout(function() {
+                            addTestResult('⚠ 二维码已过期，请重新生成', false);
+                            updateStatus('二维码已过期');
+                            clearInterval(checkLoginInterval);
+                            $('#loginCheck').text('已停止');
+                        }, 120000);
+                    }
+                });
+            } else {
+                addTestResult('✗ 生成微信授权状态码失败: ' + data.message, false);
+                updateStatus('生成状态码失败');
+            }
+        }).fail(function(xhr, status, error) {
+            console.error('Failed to generate WeChat state:', error);
+            addTestResult('✗ 调用微信状态码接口失败: ' + error, false);
+            updateStatus('接口调用失败');
+        });
+    }
+
+    // 检查登录状态
+    function checkLoginStatus() {
+        $.get("/housing/wechat/check-login?state=" + wechatState, function(data) {
+            if (data.loggedIn) {
+                clearInterval(checkLoginInterval);
+                clearTimeout(qrCodeExpireTimer);
+                addTestResult('✓ 微信登录成功！用户: ' + (data.user ? data.user.nickname || data.user.username : '未知'));
+                updateStatus('登录成功');
+                $('#loginCheck').text('登录成功，已停止检查');
+                
+                // 3秒后跳转到首页
+                setTimeout(function() {
+                    addTestResult('正在跳转到首页...');
+                    window.location.href = "/housing/home";
+                }, 3000);
+            }
+        }).fail(function(xhr, status, error) {
+            console.error('Check login status failed:', error);
+        });
+    }
+
+    // 页面加载时绑定事件
+    $(document).ready(function() {
+        $("#generateQrBtn").click(function() {
+            $('#testResults').empty();
+            generateQrCode();
+        });
+
+        $("#refreshQrBtn").click(function() {
+            generateQrCode();
+        });
+    });
+</script>
+</body>
+</html>

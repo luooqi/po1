@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>我的房源 - 租房平台</title>
+  <!-- 引入 Bootstrap 样式 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    .house-card {
+      transition: transform 0.2s;
+    }
+    .house-card:hover {
+      transform: translateY(-5px);
+    }
+    .house-img {
+      height: 180px;
+      object-fit: cover;
+    }
+    .status-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+    }
+    .navbar {
+      position: relative;
+    }
+    .return-home-btn {
+      position: absolute;
+      top: 50%;
+      right: 15px;
+      transform: translateY(-50%);
+      background: rgba(255, 255, 255, 0.2);
+      color: white;
+      border: none;
+      width: 0;
+      height: 0;
+      border-left: 12px solid rgba(255, 255, 255, 0.8);
+      border-top: 8px solid transparent;
+      border-bottom: 8px solid transparent;
+      text-decoration: none;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(10px);
+      cursor: pointer;
+    }
+    .return-home-btn:hover {
+      border-left-color: white;
+      transform: translateY(-50%) translateX(3px);
+      filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.3));
+    }
+    .return-home-btn i {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+<!-- 导航栏 -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
+  <div class="container">
+    <a class="navbar-brand" th:href="@{/houses}">租房平台</a>
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav me-auto">
+          <li class="nav-item">
+            <a class="nav-link" th:href="@{/houses}">房源列表</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" th:href="@{/houses/add}">发布房源</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link active" th:href="@{/houses/my}">我的房源</a>
+          </li>
+      </ul>
+    </div>
+    <!-- 返回首页按钮 -->
+    <a th:href="@{/}" class="return-home-btn" title="返回首页">
+      <i class="fa fa-arrow-right"></i>
+    </a>
+  </div>
+</nav>
+
+<div class="container">
+  <!-- 页面标题 -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>我的房源</h2>
+    <a th:href="@{/houses/add}" class="btn btn-primary">
+      <i class="fas fa-plus"></i> 发布新房源
+    </a>
+  </div>
+
+  <!-- 成功/错误提示 -->
+  <div th:if="${success}" class="alert alert-success" role="alert">
+    [[${success}]]
+  </div>
+  <div th:if="${error}" class="alert alert-danger" role="alert">
+    [[${error}]]
+  </div>
+
+  <!-- 房源列表 -->
+  <div th:if="${houses != null and !houses.isEmpty()}" class="row row-cols-1 row-cols-md-3 g-4">
+    <!-- 房源卡片 -->
+    <div th:each="house : ${houses}" class="col">
+      <div class="card house-card h-100 position-relative">
+        <!-- 房源状态标签 -->
+        <span class="badge bg-success status-badge" th:text="${house.status == 'AVAILABLE' ? '可租售' : (house.status == 'SOLDED' ? '已成交' : '已下架')}"></span>
+
+        <!-- 房源图片 -->
+        <div th:if="${house.images != null and !house.images.isEmpty()}">
+          <img th:src="@{'/housing/uploads/houses/' + ${#strings.substringBefore(house.images, ',')}}" class="card-img-top house-img"
+               th:alt="${house.title}">
+        </div>
+        <div th:unless="${house.images != null and !house.images.isEmpty()}" class="bg-light house-img d-flex align-items-center justify-content-center">
+          <span class="text-muted">暂无图片</span>
+        </div>
+
+        <div class="card-body">
+          <h5 class="card-title" th:text="${house.title}"></h5>
+          <p class="card-text text-truncate" th:text="${house.address}"></p>
+          <div class="d-flex justify-content-between mt-2">
+            <span class="text-primary fw-bold" th:text="${'¥' + house.price + (house.type == 'RENT' ? '/月' : '')}"></span>
+            <span th:text="${house.area + '㎡ ' + house.roomCount + '室 ' + (house.type == 'RENT' ? '出租' : '出售')}"></span>
+          </div>
+        </div>
+
+        <!-- 操作按钮 -->
+        <div class="card-footer bg-transparent d-flex justify-content-between">
+          <a th:href="@{/houses/{id}(id=${house.id})}" class="btn btn-sm btn-info">查看详情</a>
+          <a th:href="@{/houses/edit/{id}(id=${house.id})}" class="btn btn-sm btn-warning">编辑</a>
+          <button type="button" class="btn btn-sm btn-danger"
+                  th:data-id="${house.id}" data-bs-toggle="modal" data-bs-target="#deleteModal">
+            删除
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 无房源提示 -->
+  <div th:if="${houses == null or houses.isEmpty()}" class="text-center py-10">
+    <img src="https://picsum.photos/200/200?grayscale" alt="无房源" class="mx-auto d-block mb-3" style="width: 150px; opacity: 0.5;">
+    <p class="text-muted fs-5">您还没有发布任何房源</p>
+    <a th:href="@{/houses/add}" class="btn btn-primary mt-2">立即发布</a>
+  </div>
+</div>
+
+<!-- 删除确认弹窗 -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">确认删除</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p>确定要删除该房源吗？此操作不可撤销。</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+        <a id="deleteLink" href="#" class="btn btn-danger">确认删除</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 引入 Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<!-- 弹窗逻辑 -->
+<script>
+  // 打开删除弹窗时，更新删除链接的 ID
+  var deleteModal = document.getElementById('deleteModal');
+  deleteModal.addEventListener('show.bs.modal', function (event) {
+    var button = event.relatedTarget; // 触发弹窗的按钮
+    var houseId = button.getAttribute('data-id'); // 获取房源 ID
+    var deleteLink = document.getElementById('deleteLink');
+    // 更新删除链接的 href
+    deleteLink.href = '/housing/houses/delete/' + houseId;
+  });
+</script>
+</body>
+</html>

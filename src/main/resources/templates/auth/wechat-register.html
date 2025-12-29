@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>微信用户注册 - 老年人房屋租售系统</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css">
+    <style>
+        .register-container {
+            max-width: 500px;
+            margin: 50px auto;
+            padding: 20px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            border-radius: 8px;
+        }
+        .wechat-info {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .wechat-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            margin-bottom: 10px;
+        }
+        .error-message {
+            color: #dc3545;
+            margin-top: 10px;
+        }
+        .register-options {
+            margin-bottom: 20px;
+        }
+        .option-card {
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .option-card:hover {
+            border-color: #0d6efd;
+            background-color: #f8f9fa;
+        }
+        .option-card.selected {
+            border-color: #0d6efd;
+            background-color: #e7f3ff;
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="register-container">
+        <h2 class="text-center mb-4">微信用户注册</h2>
+
+        <!-- 微信用户信息展示 -->
+        <div class="wechat-info">
+            <img th:src="${wechatUser.headimgurl}" alt="微信头像" class="wechat-avatar">
+            <h5 th:text="${wechatUser.nickname}">微信昵称</h5>
+            <p class="text-muted mb-0">
+                <i class="fa fa-wechat text-success"></i>
+                微信授权成功，请完成账户注册
+            </p>
+        </div>
+
+        <!-- 错误消息 -->
+        <div th:if="${error}" class="alert alert-danger text-center error-message">
+            <th:block th:text="${error}"></th:block>
+        </div>
+
+        <!-- 注册选项 -->
+        <div class="register-options">
+            <h6 class="mb-3">请选择注册方式：</h6>
+            
+            <div class="option-card" id="newUserOption" onclick="selectOption('new')">
+                <div class="d-flex align-items-center">
+                    <input type="radio" name="registerType" value="new" id="newUserRadio" class="me-3">
+                    <div>
+                        <h6 class="mb-1">创建新账户</h6>
+                        <small class="text-muted">使用微信信息创建一个全新的账户</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="option-card" id="bindUserOption" onclick="selectOption('bind')">
+                <div class="d-flex align-items-center">
+                    <input type="radio" name="registerType" value="bind" id="bindUserRadio" class="me-3">
+                    <div>
+                        <h6 class="mb-1">绑定现有账户</h6>
+                        <small class="text-muted">将微信绑定到您已有的账户</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 新用户注册表单 -->
+        <form th:action="@{/wechat/register}" method="post" id="newUserForm" class="hidden">
+            <input type="hidden" name="registerType" value="new">
+            <input type="hidden" name="openId" th:value="${openId}">
+            
+            <div class="mb-3">
+                <label for="username" class="form-label">用户名</label>
+                <input type="text" class="form-control" id="username"
+                       name="username" required>
+                <small class="text-muted">用户名将用于登录，建议使用易记的名称</small>
+            </div>
+            <div class="mb-3">
+                <label for="phone" class="form-label">手机号</label>
+                <input type="tel" class="form-control" id="phone"
+                       name="phone" required>
+            </div>
+            <div class="mb-3">
+                <label for="email" class="form-label">邮箱（可选）</label>
+                <input type="email" class="form-control" id="email"
+                       name="email">
+            </div>
+            <div class="mb-3">
+                <label for="role" class="form-label">身份</label>
+                <select class="form-select" id="role" name="role" required>
+                    <option value="">请选择身份</option>
+                    <option value="BUYER">买家/租客</option>
+                    <option value="SELLER">卖家/房东</option>
+                </select>
+            </div>
+            <div class="d-grid gap-2">
+                <button type="submit" class="btn btn-primary">创建账户并绑定微信</button>
+            </div>
+        </form>
+
+        <!-- 绑定现有账户表单 -->
+        <form th:action="@{/wechat/bind}" method="post" id="bindUserForm" class="hidden">
+            <input type="hidden" name="openId" th:value="${openId}">
+            
+            <div class="mb-3">
+                <label for="bindUsername" class="form-label">用户名</label>
+                <input type="text" class="form-control" id="bindUsername"
+                       name="username" required>
+            </div>
+            <div class="mb-3">
+                <label for="bindPassword" class="form-label">密码</label>
+                <input type="password" class="form-control" id="bindPassword"
+                       name="password" required>
+            </div>
+            <div class="d-grid gap-2">
+                <button type="submit" class="btn btn-success">绑定微信到现有账户</button>
+            </div>
+        </form>
+
+        <div class="text-center mt-3">
+            <small class="text-muted">
+                <i class="fa fa-shield"></i>
+                您的微信信息将被安全保存，仅用于登录验证
+            </small>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    function selectOption(type) {
+        // 清除所有选中状态
+        document.querySelectorAll('.option-card').forEach(card => {
+            card.classList.remove('selected');
+        });
+        
+        // 隐藏所有表单
+        document.getElementById('newUserForm').classList.add('hidden');
+        document.getElementById('bindUserForm').classList.add('hidden');
+        
+        if (type === 'new') {
+            // 选中新用户选项
+            document.getElementById('newUserOption').classList.add('selected');
+            document.getElementById('newUserRadio').checked = true;
+            document.getElementById('newUserForm').classList.remove('hidden');
+        } else if (type === 'bind') {
+            // 选中绑定选项
+            document.getElementById('bindUserOption').classList.add('selected');
+            document.getElementById('bindUserRadio').checked = true;
+            document.getElementById('bindUserForm').classList.remove('hidden');
+        }
+    }
+</script>
+</body>
+</html>

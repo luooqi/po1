@@ -1,0 +1,334 @@
+/**
+ * 语音合成功能样式
+ */
+
+/* 选中文本时显示的朗读按钮 */
+.speech-btn {
+    position: fixed;
+    z-index: 9999;
+    display: none;
+    border-radius: 20px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    animation: fadeInUp 0.3s ease-out;
+    font-size: 12px;
+    padding: 5px 10px;
+    white-space: nowrap;
+}
+
+.speech-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+}
+
+/* 语音控制面板 */
+.speech-control-panel {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    width: 320px;
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    z-index: 1000;
+    font-size: 14px;
+    animation: slideInUp 0.5s ease-out;
+}
+
+.speech-control-header {
+    background: linear-gradient(135deg, #007bff, #0056b3);
+    color: white;
+    padding: 10px 15px;
+    border-radius: 10px 10px 0 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 500;
+}
+
+.speech-control-header i {
+    margin-right: 8px;
+}
+
+.speech-control-body {
+    padding: 15px;
+    background: #f8f9fa;
+    border-radius: 0 0 10px 10px;
+}
+
+/* 控制滑块样式 */
+.form-range {
+    height: 6px;
+    background: #e9ecef;
+    border-radius: 3px;
+    outline: none;
+    margin: 5px 0;
+}
+
+.form-range::-webkit-slider-thumb {
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    background: #007bff;
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0, 123, 255, 0.3);
+    transition: all 0.2s ease;
+}
+
+.form-range::-webkit-slider-thumb:hover {
+    background: #0056b3;
+    transform: scale(1.1);
+    box-shadow: 0 3px 10px rgba(0, 123, 255, 0.5);
+}
+
+.form-range::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    background: #007bff;
+    border-radius: 50%;
+    cursor: pointer;
+    border: none;
+    box-shadow: 0 2px 6px rgba(0, 123, 255, 0.3);
+}
+
+/* 控制按钮组 */
+.speech-control-buttons {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.speech-control-buttons .btn {
+    flex: 1;
+    border-radius: 6px;
+    font-size: 12px;
+    padding: 6px 8px;
+    transition: all 0.2s ease;
+}
+
+.speech-control-buttons .btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
+}
+
+.speech-control-buttons .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* 表单控件样式 */
+.form-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: #495057;
+    margin-bottom: 3px;
+}
+
+.form-select-sm {
+    font-size: 12px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    border: 1px solid #ced4da;
+}
+
+.text-muted {
+    font-size: 11px;
+    text-align: center;
+    display: block;
+    margin-top: 2px;
+}
+
+/* 信息提示 */
+.speech-control-panel .text-muted {
+    background: #e3f2fd;
+    padding: 8px;
+    border-radius: 6px;
+    border-left: 3px solid #2196f3;
+    margin: 0;
+    text-align: left;
+}
+
+.speech-control-panel .text-muted i {
+    color: #2196f3;
+    margin-right: 5px;
+}
+
+/* 动画效果 */
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes slideInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+    .speech-control-panel {
+        width: 280px;
+        right: 10px;
+        bottom: 10px;
+    }
+    
+    .speech-control-body {
+        padding: 12px;
+    }
+    
+    .speech-control-buttons {
+        flex-direction: column;
+    }
+    
+    .speech-control-buttons .btn {
+        margin-bottom: 5px;
+    }
+}
+
+@media (max-width: 480px) {
+    .speech-control-panel {
+        width: calc(100vw - 20px);
+        right: 10px;
+        left: 10px;
+    }
+}
+
+/* 高对比度模式支持 */
+@media (prefers-contrast: high) {
+    .speech-control-panel {
+        border: 2px solid #000;
+    }
+    
+    .speech-control-header {
+        background: #000;
+        color: #fff;
+    }
+    
+    .form-range::-webkit-slider-thumb {
+        background: #000;
+        border: 2px solid #fff;
+    }
+}
+
+/* 减少动画模式支持 */
+@media (prefers-reduced-motion: reduce) {
+    .speech-btn,
+    .speech-control-panel,
+    .speech-control-buttons .btn {
+        animation: none;
+        transition: none;
+    }
+    
+    .speech-control-buttons .btn:hover:not(:disabled) {
+        transform: none;
+    }
+}
+
+/* 深色模式支持 */
+@media (prefers-color-scheme: dark) {
+    .speech-control-panel {
+        background: #2d3748;
+        border-color: #4a5568;
+        color: #e2e8f0;
+    }
+    
+    .speech-control-body {
+        background: #1a202c;
+    }
+    
+    .form-select-sm {
+        background: #2d3748;
+        border-color: #4a5568;
+        color: #e2e8f0;
+    }
+    
+    .form-label {
+        color: #e2e8f0;
+    }
+    
+    .speech-control-panel .text-muted {
+        background: #2a4365;
+        color: #bee3f8;
+        border-left-color: #3182ce;
+    }
+}
+
+/* 选中文本高亮效果增强 */
+::selection {
+    background-color: rgba(0, 123, 255, 0.2);
+    color: inherit;
+}
+
+::-moz-selection {
+    background-color: rgba(0, 123, 255, 0.2);
+    color: inherit;
+}
+
+/* 语音播放时的视觉反馈 */
+.speech-playing {
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(0, 123, 255, 0.7);
+    }
+    70% {
+        box-shadow: 0 0 0 10px rgba(0, 123, 255, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(0, 123, 255, 0);
+    }
+}
+
+/* 无障碍支持 */
+.speech-control-panel:focus-within {
+    outline: 2px solid #007bff;
+    outline-offset: 2px;
+}
+
+.speech-btn:focus,
+.speech-control-buttons .btn:focus {
+    outline: 2px solid #007bff;
+    outline-offset: 2px;
+}
+
+/* 工具提示样式 */
+.speech-tooltip {
+    position: relative;
+}
+
+.speech-tooltip::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #333;
+    color: #fff;
+    padding: 5px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+    z-index: 10000;
+}
+
+.speech-tooltip:hover::after {
+    opacity: 1;
+}

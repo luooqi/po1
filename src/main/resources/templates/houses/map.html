@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>地图选房 - 老年人房屋租售系统</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css">
+    <style>
+        #mapContainer {
+            width: 100%;
+            height: 600px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        .filter-panel {
+            margin-bottom: 20px;
+            padding: 15px;
+            box-shadow: 0 0 5px rgba(0,0,0,0.1);
+            border-radius: 8px;
+        }
+        .house-popup {
+            padding: 10px;
+        }
+        .house-popup h5 {
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+<div class="container mt-4">
+    <h2 class="text-center mb-4">地图选房</h2>
+
+    <!-- 筛选面板 -->
+    <div class="filter-panel">
+        <div class="row">
+            <div class="col-md-3">
+                <select class="form-select" id="priceRange">
+                    <option value="">价格范围</option>
+                    <option value="0-1000">1000元以下</option>
+                    <option value="1000-2000">1000-2000元</option>
+                    <option value="2000-3000">2000-3000元</option>
+                    <option value="3000+">3000元以上</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" id="roomType">
+                    <option value="">户型</option>
+                    <option value="一室一厅">一室一厅</option>
+                    <option value="两室一厅">两室一厅</option>
+                    <option value="三室一厅">三室一厅</option>
+                    <option value="其他">其他</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" id="areaRange">
+                    <option value="">面积范围</option>
+                    <option value="0-50">50㎡以下</option>
+                    <option value="50-80">50-80㎡</option>
+                    <option value="80-120">80-120㎡</option>
+                    <option value="120+">120㎡以上</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button class="btn btn-primary w-100" id="filterBtn">
+                    <i class="fa fa-filter"></i> 筛选房源
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 地图容器 -->
+    <div id="mapContainer"></div>
+
+    <!-- 底部回到列表按钮 -->
+    <div class="text-center mt-4">
+        <a th:href="@{/houses}" class="btn btn-outline-primary">
+            <i class="fa fa-list"></i> 切换到列表视图
+        </a>
+    </div>
+</div>
+
+<!-- 引入地图API（示例使用百度地图，需替换为实际密钥） -->
+<script type="text/javascript" src="https://api.map.baidu.com/api?v=3.0&ak=你的百度地图AK密钥"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"></script>
+
+<script>
+    // 初始化地图
+    let map = new BMap.Map("mapContainer");
+    // 中心点坐标（示例：北京市中心）
+    let point = new BMap.Point(116.404, 39.915);
+    map.centerAndZoom(point, 12);
+    map.enableScrollWheelZoom(true); // 允许滚轮缩放
+
+    // 加载房源标记
+    function loadHouseMarkers() {
+        $.get("/houses/all", function(houses) {
+            houses.forEach(house => {
+                // 假设房源有经纬度信息（实际项目需从后端获取）
+                let housePoint = new BMap.Point(house.longitude, house.latitude);
+
+                // 创建自定义标记
+                let marker = new BMap.Marker(housePoint);
+                map.addOverlay(marker);
+
+                // 标记点击事件（显示房源信息弹窗）
+                marker.addEventListener("click", function() {
+                    let infoWindow = new BMap.InfoWindow(`
+                        <div class="house-popup">
+                            <h5>${house.title}</h5>
+                            <p>价格：${house.price}元/月</p>
+                            <p>户型：${house.roomType}</p>
+                            <a href="/housing/houses/${house.id}" class="btn btn-sm btn-primary">查看详情</a>
+                        </div>
+                    `);
+                    map.openInfoWindow(infoWindow, housePoint);
+                });
+            });
+        });
+    }
+
+    // 页面加载完成后初始化
+    $(document).ready(function() {
+        loadHouseMarkers();
+
+        // 筛选按钮点击事件
+        $("#filterBtn").click(function() {
+            // 实际项目中根据筛选条件重新加载标记
+            alert("筛选功能已触发，实际项目中需根据条件请求后端接口");
+        });
+    });
+</script>
+</body>
+</html>

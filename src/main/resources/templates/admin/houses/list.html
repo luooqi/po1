@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>房源管理 - 管理员后台</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css">
+    <style>
+        .sidebar { width: 240px; background: #2c3e50; color: #fff; position: fixed; top: 0; bottom: 0; }
+        .sidebar a { color: #fff; display: block; padding: 12px 18px; text-decoration: none; }
+        .sidebar a.active, .sidebar a:hover { background: #1f2a37; }
+        .content { margin-left: 240px; padding: 24px; background: #f8f9fa; min-height: 100vh; }
+        .table th { font-weight: 600; }
+        .sidebar-footer { position: absolute; bottom: 12px; left: 0; right: 0; }
+    </style>
+</head>
+<body>
+<div class="sidebar">
+    <div class="p-3 border-bottom border-secondary">
+        <h5 class="mb-0"><i class="fa fa-shield"></i> 管理员后台</h5>
+    </div>
+    <a th:href="@{/admin}"><i class="fa fa-home"></i> 首页</a>
+    <a th:href="@{/admin/houses}" class="active"><i class="fa fa-building"></i> 房源管理</a>
+    <a th:href="@{/admin/users}"><i class="fa fa-users"></i> 用户管理</a>
+    <a th:href="@{/}" class="mt-2"><i class="fa fa-arrow-left"></i> 返回前台</a>
+    <div class="sidebar-footer">
+        <a th:href="@{/auth/logout}"><i class="fa fa-sign-out"></i> 退出登录</a>
+    </div>
+    </div>
+<div class="content">
+    <h4 class="mb-3">房源管理</h4>
+    <form class="row g-2 mb-3" method="get">
+        <div class="col-md-4">
+            <input type="text" class="form-control" name="keyword" th:value="${keyword}" placeholder="关键词：标题/描述/地址">
+        </div>
+        <div class="col-md-3">
+            <select class="form-select" name="type" th:value="${type}">
+                <option value="">按类型筛选</option>
+                <option value="RENT">出租</option>
+                <option value="SALE">出售</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <select class="form-select" name="status" th:value="${status}">
+                <option value="">按状态筛选</option>
+                <option value="AVAILABLE">可租售</option>
+                <option value="SOLDED">已成交</option>
+                <option value="REMOVED">已下架</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button class="btn btn-primary w-100" type="submit"><i class="fa fa-search"></i> 搜索</button>
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table table-striped table-hover bg-white">
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>标题</th>
+                <th>价格</th>
+                <th>地址</th>
+                <th>类型</th>
+                <th>状态</th>
+                <th>发布者</th>
+                <th class="text-end">操作</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="h : ${houses}">
+                <td th:text="${h.id}">1</td>
+                <td th:text="${h.title}">标题</td>
+                <td th:text="${h.price}">0</td>
+                <td th:text="${h.address}">地址</td>
+                <td th:text="${h.type}">RENT</td>
+                <td th:text="${h.status}">AVAILABLE</td>
+                <td th:text="${h.seller != null ? h.seller.username : '未知'}">seller</td>
+                <td class="text-end">
+                    <a th:href="@{/admin/houses/{id}(id=${h.id})}" class="btn btn-sm btn-outline-primary"><i class="fa fa-eye"></i> 查看</a>
+                    <form th:action="@{/admin/houses/{id}/delete(id=${h.id})}" method="post" class="d-inline" onsubmit="return confirmDelete();">
+                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fa fa-trash"></i> 删除</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    </div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    function confirmDelete() { return confirm('确认删除该房源？删除后不可恢复'); }
+</script>
+</body>
+</html>
+
