@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>支付订单 - 租房平台</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background-color: #f8f9fa;
+        }
+        .pay-card {
+            max-width: 600px;
+            margin: 50px auto;
+            border-radius: 15px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            border: none;
+        }
+        .pay-header {
+            background: linear-gradient(135deg, #0d6efd 0%, #0dcaf0 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px 15px 0 0;
+            text-align: center;
+        }
+        .amount-display {
+            font-size: 3rem;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+        .pay-body {
+            padding: 40px;
+        }
+        .order-info-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            border-bottom: 1px dashed #eee;
+            padding-bottom: 15px;
+        }
+        .btn-pay {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2rem;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="card pay-card">
+        <div class="pay-header">
+            <h4><i class="fas fa-wallet me-2"></i>收银台</h4>
+            <div class="amount-display">
+                ¥ <span th:text="${order.amount}">0.00</span>
+            </div>
+            <div class="order-no">
+                订单号: <span th:text="${order.orderNo}"></span>
+            </div>
+        </div>
+        
+        <div class="pay-body">
+            <div class="order-info-item">
+                <span class="text-muted">房源名称</span>
+                <span class="fw-bold" th:text="${order.house.title}"></span>
+            </div>
+            <div class="order-info-item">
+                <span class="text-muted">租期</span>
+                <span><span th:text="${order.leaseTerm}"></span> 个月</span>
+            </div>
+            <div class="order-info-item">
+                <span class="text-muted">收款方</span>
+                <span th:text="${order.seller.name}"></span>
+            </div>
+
+            <form th:action="@{/orders/{id}/pay(id=${order.id})}" method="post">
+                <button type="submit" class="btn btn-success btn-pay">
+                    <i class="fab fa-weixin me-2"></i> 微信支付
+                </button>
+                <button type="submit" class="btn btn-primary btn-pay mt-3">
+                    <i class="fab fa-alipay me-2"></i> 支付宝支付
+                </button>
+            </form>
+            
+            <div class="text-center mt-4">
+                <a th:href="@{/orders/my}" class="text-decoration-none text-muted">
+                    <i class="fas fa-arrow-left me-1"></i> 返回订单列表
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

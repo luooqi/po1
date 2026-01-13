@@ -19,6 +19,11 @@
             height: 200px;
             object-fit: cover;
         }
+        .favorite-badge {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+        }
         .filter-section {
             background-color: #f8f9fa;
             border-radius: 8px;
@@ -48,6 +53,9 @@
             <!-- 修正发布房源链接，与控制器 /houses/add 匹配 -->
             <a th:href="@{/houses/add}" class="btn btn-primary">
                 <i class="fa fa-plus"></i> 发布房源
+            </a>
+            <a th:href="@{/orders/my}" class="btn btn-info text-white ms-2">
+                <i class="fa fa-list-alt"></i> 我的订单
             </a>
             <!-- 回到首页按钮 -->
             <a th:href="@{/}" class="btn btn-outline-secondary ms-2">
@@ -147,6 +155,21 @@
 <script>
     let currentPage = 1;
     const pageSize = 6;
+    let favoriteIds = new Set();
+    
+    function loadFavoriteIds(callback) {
+        $.get('/housing/houses/favorites/ids', function(ids) {
+            if (Array.isArray(ids)) {
+                favoriteIds = new Set(ids);
+            } else {
+                favoriteIds = new Set();
+            }
+            if (typeof callback === 'function') callback();
+        }).fail(function() {
+            favoriteIds = new Set();
+            if (typeof callback === 'function') callback();
+        });
+    }
 
     // 加载房源列表
     function loadHouseList() {
@@ -198,6 +221,12 @@
         });
     }
     
+    document.addEventListener('DOMContentLoaded', function() {
+        loadFavoriteIds(function() {
+            loadHouseList();
+        });
+    });
+    
     // 获取选中的筛选条件
     function getSelectedFilters() {
         return {
@@ -235,14 +264,34 @@
                 if (house.hasLowThreshold) elderlyFacilities += '<span class="badge bg-success elderly-badge"><i class="fas fa-level-down-alt"></i> 低门槛</span>';
                 if (house.hasWideEntrance) elderlyFacilities += '<span class="badge bg-success elderly-badge"><i class="fas fa-door-open"></i> 宽敞入口</span>';
                 
+                // 状态标签
+                let statusBadge = '';
+                let isAvailable = true;
+                if (house.status === 'SOLDED') {
+                    statusBadge = '<span class="badge bg-secondary position-absolute" style="top: 10px; right: 10px; z-index: 5;">已出租</span>';
+                    isAvailable = false;
+                } else if (house.status === 'REMOVED') {
+                    statusBadge = '<span class="badge bg-danger position-absolute" style="top: 10px; right: 10px; z-index: 5;">已下架</span>';
+                    isAvailable = false;
+                }
+
                 // 注意：JS中不能使用Thymeleaf的${}，直接用JS变量拼接
-                const firstImage = house.images ? house.images.split(',')[0] : null;
+                const firstImageRaw = house.images;
+                const firstImage = (firstImageRaw && String(firstImageRaw).toLowerCase() !== 'null')
+                    ? String(firstImageRaw).split(',')[0]
+                    : null;
+                
+                // 图片遮罩（如果是已出租或已下架）
+                const imgStyle = isAvailable ? '' : 'filter: grayscale(100%); opacity: 0.8;';
+                
                 html += `
                 <div class="col-md-4">
-                    <div class="card house-card">
+                    <div class="card house-card position-relative">
+                        ${favoriteIds.has(house.id) ? '<span class="badge bg-danger favorite-badge"><i class="fa fa-heart"></i></span>' : ''}
+                        ${statusBadge}
                         <!-- 图片路径直接使用JS变量 -->
                         <img src="${firstImage ? '/housing/uploads/houses/' + firstImage : 'https://picsum.photos/400/200?grayscale'}"
-                             class="card-img-top house-img" alt="${house.title}">
+                             class="card-img-top house-img" alt="${house.title}" style="${imgStyle}">
                         <div class="card-body">
                             <h5 class="card-title">${house.title}</h5>
                             <p class="card-text text-muted">${house.address}</p>
@@ -250,8 +299,8 @@
                             <div class="d-flex justify-content-between align-items-center">
                                 <span class="text-primary font-weight-bold">${house.price} 元/月</span>
                                 <!-- 详情页链接使用控制器的 /houses/{id} 路径 -->
-                                <a href="/housing/houses/${house.id}" class="btn btn-sm btn-primary">
-                                    查看详情
+                                <a href="/housing/houses/${house.id}" class="btn btn-sm ${isAvailable ? 'btn-primary' : 'btn-secondary'}">
+                                    ${isAvailable ? '查看详情' : '查看详情'}
                                 </a>
                             </div>
                         </div>

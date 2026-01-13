@@ -83,14 +83,7 @@
                         <input type="hidden" name="role" value="ADMIN">
                         <button type="submit" class="btn btn-sm btn-outline-secondary">设为管理员</button>
                     </form>
-                    <form th:action="@{/admin/users/{id}/role(id=${u.id})}" method="post" class="d-inline">
-                        <input type="hidden" name="role" value="BUYER">
-                        <button type="submit" class="btn btn-sm btn-outline-secondary">设为买家</button>
-                    </form>
-                    <form th:action="@{/admin/users/{id}/role(id=${u.id})}" method="post" class="d-inline">
-                        <input type="hidden" name="role" value="SELLER">
-                        <button type="submit" class="btn btn-sm btn-outline-secondary">设为卖家</button>
-                    </form>
+
                     <form th:action="@{/admin/users/{id}/delete(id=${u.id})}" method="post" class="d-inline" onsubmit="return confirm('确认删除该用户？删除后不可恢复')">
                         <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fa fa-trash"></i> 删除</button>
                     </form>

@@ -4,8 +4,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.example.zufangzi.dto.HouseAddRequest;
 import org.example.zufangzi.model.House;
 import org.example.zufangzi.model.User;
+import org.example.zufangzi.model.Favorite;
 import org.example.zufangzi.service.HouseService;
 import org.example.zufangzi.service.UserService;
+import org.example.zufangzi.repository.FavoriteRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +24,7 @@ import jakarta.validation.Valid;
 import jakarta.servlet.http.HttpSession;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Controller
@@ -36,6 +39,9 @@ public class HouseController {
 
     @Autowired
     private UserService userService;
+    
+    @Autowired
+    private FavoriteRepository favoriteRepository;
 
     @Value("${baidu.map.ak}")
     private String baiduMapAk;
@@ -288,6 +294,7 @@ public class HouseController {
 
             // 检查当前用户是否是卖家
             boolean isOwner = false;
+            boolean isFavorited = false;
             if (auth != null && auth.isAuthenticated()) {
                 try {
                     String username = auth.getName();
@@ -296,11 +303,19 @@ public class HouseController {
                         isOwner = house.getSeller().getId().equals(currentUser.getId());
                     }
                     log.info("用户权限检查: 用户={}, 是否为房东={}", username, isOwner);
+                    if (currentUser != null) {
+                        try {
+                            isFavorited = favoriteRepository.existsByUserAndHouse(currentUser, house);
+                        } catch (Exception e) {
+                            log.warn("检查收藏状态异常: {}", e.getMessage());
+                        }
+                    }
                 } catch (Exception e) {
                     log.warn("检查用户权限时发生异常: {}", e.getMessage());
                 }
             }
             model.addAttribute("isOwner", isOwner);
+            model.addAttribute("isFavorited", isFavorited);
 
             log.info("房源详情页面数据准备完成，ID: {}", id);
             return "houses/detail";
@@ -688,12 +703,85 @@ public class HouseController {
         if (user != null) {
             List<House> myHouses = houseService.findBySeller(user);
             model.addAttribute("houses", myHouses);
+            
+            List<Favorite> favorites = favoriteRepository.findByUser(user);
+            List<House> favoriteHouses = favorites.stream()
+                    .map(Favorite::getHouse)
+                    .filter(java.util.Objects::nonNull)
+                    .collect(Collectors.toList());
+            model.addAttribute("favoriteHouses", favoriteHouses);
         } else {
             // 用户未登录，重定向到登录页面
             return "redirect:/auth/login";
         }
 
         return "houses/my-houses";
+    }
+    
+    @GetMapping("/favorites/ids")
+    @ResponseBody
+    public List<Long> favoriteIds(Authentication auth, HttpSession session) {
+        User user = null;
+        if (auth != null && auth.isAuthenticated() && !auth.getName().equals("anonymousUser")) {
+            String username = auth.getName();
+            user = userService.findByUsername(username).orElse(null);
+        }
+        if (user == null) {
+            user = (User) session.getAttribute("user");
+        }
+        if (user == null) {
+            return java.util.Collections.emptyList();
+        }
+        return favoriteRepository.findByUser(user).stream()
+                .map(f -> f.getHouse() != null ? f.getHouse().getId() : null)
+                .filter(java.util.Objects::nonNull)
+                .collect(java.util.stream.Collectors.toList());
+    }
+    @PostMapping("/favorite/{houseId}/toggle")
+    @ResponseBody
+    public java.util.Map<String, Object> toggleFavorite(@PathVariable Long houseId,
+                                                        Authentication auth,
+                                                        HttpSession session) {
+        java.util.Map<String, Object> result = new java.util.HashMap<>();
+        try {
+            User user = null;
+            if (auth != null && auth.isAuthenticated() && !auth.getName().equals("anonymousUser")) {
+                String username = auth.getName();
+                user = userService.findByUsername(username).orElse(null);
+            }
+            if (user == null) {
+                user = (User) session.getAttribute("user");
+            }
+            if (user == null) {
+                result.put("success", false);
+                result.put("message", "未登录");
+                return result;
+            }
+            House house = houseService.findById(houseId).orElse(null);
+            if (house == null) {
+                result.put("success", false);
+                result.put("message", "房源不存在");
+                return result;
+            }
+            boolean exists = favoriteRepository.existsByUserAndHouse(user, house);
+            if (exists) {
+                favoriteRepository.deleteByUserAndHouse(user, house);
+                result.put("favorited", false);
+            } else {
+                Favorite fav = new Favorite();
+                fav.setUser(user);
+                fav.setHouse(house);
+                favoriteRepository.save(fav);
+                result.put("favorited", true);
+            }
+            result.put("success", true);
+            return result;
+        } catch (Exception e) {
+            log.error("切换收藏失败: {}", e.getMessage(), e);
+            result.put("success", false);
+            result.put("message", e.getMessage());
+            return result;
+        }
     }
 
     // 获取卖家的房源

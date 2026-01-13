@@ -69,6 +69,9 @@
           <li class="nav-item">
             <a class="nav-link active" th:href="@{/houses/my}">我的房源</a>
           </li>
+          <li class="nav-item">
+            <a class="nav-link" th:href="@{/orders/my}">我的订单</a>
+          </li>
       </ul>
     </div>
     <!-- 返回首页按钮 -->
@@ -104,9 +107,9 @@
         <span class="badge bg-success status-badge" th:text="${house.status == 'AVAILABLE' ? '可租售' : (house.status == 'SOLDED' ? '已成交' : '已下架')}"></span>
 
         <!-- 房源图片 -->
-        <div th:if="${house.images != null and !house.images.isEmpty()}">
-          <img th:src="@{'/housing/uploads/houses/' + ${#strings.substringBefore(house.images, ',')}}" class="card-img-top house-img"
-               th:alt="${house.title}">
+        <div th:if="${house.images != null and !#strings.isEmpty(house.images) and !#strings.equalsIgnoreCase(house.images, 'null')}">
+          <img th:src="@{/uploads/houses/{name}(name=${#strings.contains(house.images, ',') ? #strings.substringBefore(house.images, ',') : house.images})}" class="card-img-top house-img"
+               th:alt="${house.title}" th:onerror="'this.src=\'' + @{/images/default-house.jpg} + '\''">
         </div>
         <div th:unless="${house.images != null and !house.images.isEmpty()}" class="bg-light house-img d-flex align-items-center justify-content-center">
           <span class="text-muted">暂无图片</span>
@@ -139,6 +142,43 @@
     <img src="https://picsum.photos/200/200?grayscale" alt="无房源" class="mx-auto d-block mb-3" style="width: 150px; opacity: 0.5;">
     <p class="text-muted fs-5">您还没有发布任何房源</p>
     <a th:href="@{/houses/add}" class="btn btn-primary mt-2">立即发布</a>
+  </div>
+</div>
+
+<div class="container mt-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h3>我的收藏</h3>
+  </div>
+
+  <div th:if="${favoriteHouses != null and !favoriteHouses.isEmpty()}" class="row row-cols-1 row-cols-md-3 g-4">
+    <div th:each="house : ${favoriteHouses}" class="col">
+      <div class="card house-card h-100 position-relative">
+        <span class="badge bg-danger status-badge" style="left:10px; right:auto;"><i class="fa fa-heart"></i></span>
+        <span class="badge bg-success status-badge" th:text="${house.status == 'AVAILABLE' ? '可租售' : (house.status == 'SOLDED' ? '已成交' : '已下架')}"></span>
+        <div th:if="${house.images != null and !#strings.isEmpty(house.images) and !#strings.equalsIgnoreCase(house.images, 'null')}">
+          <img th:src="@{/uploads/houses/{name}(name=${#strings.contains(house.images, ',') ? #strings.substringBefore(house.images, ',') : house.images})}" class="card-img-top house-img"
+               th:alt="${house.title}" th:onerror="'this.src=\'' + @{/images/default-house.jpg} + '\''">
+        </div>
+        <div th:unless="${house.images != null and !house.images.isEmpty()}" class="bg-light house-img d-flex align-items-center justify-content-center">
+          <span class="text-muted">暂无图片</span>
+        </div>
+        <div class="card-body">
+          <h5 class="card-title" th:text="${house.title}"></h5>
+          <p class="card-text text-truncate" th:text="${house.address}"></p>
+          <div class="d-flex justify-content-between mt-2">
+            <span class="text-primary fw-bold" th:text="${'¥' + house.price + (house.type == 'RENT' ? '/月' : '')}"></span>
+            <span th:text="${house.area + '㎡ ' + house.roomCount + '室 ' + (house.type == 'RENT' ? '出租' : '出售')}"></span>
+          </div>
+        </div>
+        <div class="card-footer bg-transparent d-flex justify-content-between">
+          <a th:href="@{/houses/{id}(id=${house.id})}" class="btn btn-sm btn-info">查看详情</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div th:if="${favoriteHouses == null or favoriteHouses.isEmpty()}" class="text-center py-10">
+    <p class="text-muted fs-5">暂无收藏房源</p>
   </div>
 </div>
 

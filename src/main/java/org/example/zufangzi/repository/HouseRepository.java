@@ -24,7 +24,7 @@ import java.util.Optional;
     List<House> findByAddressContaining(String address);
     
     // 使用JPQL查询，确保正确加载seller信息
-    @Query("SELECT h FROM House h LEFT JOIN FETCH h.seller s WHERE h.status = 'AVAILABLE'")
+    @Query("SELECT h FROM House h LEFT JOIN FETCH h.seller s WHERE h.status IN ('AVAILABLE', 'SOLDED')")
     List<House> findAllAvailableWithSeller();
     
     @Query("SELECT h FROM House h LEFT JOIN FETCH h.seller s WHERE h.type = :type")
@@ -33,7 +33,7 @@ import java.util.Optional;
     @Query("SELECT h FROM House h LEFT JOIN FETCH h.seller s WHERE h.seller = :seller")
     List<House> findBySellerWithSeller(@Param("seller") User seller);
     
-    @Query("SELECT h FROM House h LEFT JOIN FETCH h.seller s WHERE h.status = 'AVAILABLE'")
+    @Query("SELECT h FROM House h LEFT JOIN FETCH h.seller s WHERE h.status IN ('AVAILABLE', 'SOLDED')")
     List<House> findNearbyHousesWithSeller(@Param("lat") double lat, @Param("lng") double lng, @Param("distance") double distance);
     
     // 关键的房源详情查询方法
@@ -53,7 +53,7 @@ import java.util.Optional;
            "(LOWER(h.title) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
            "LOWER(h.description) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
            "LOWER(h.address) LIKE LOWER(CONCAT('%', :keyword, '%'))) AND " +
-           "h.status = 'AVAILABLE'")
+           "h.status IN ('AVAILABLE', 'SOLDED')")
     List<House> searchHousesWithSellerQuery(@Param("keyword") String keyword);
     
     // 保留原有的方法以保持兼容性

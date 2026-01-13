@@ -146,6 +146,18 @@
             <span th:text="${house.seller != null and house.seller.phone != null ? house.seller.phone : '未提供'}"></span>
           </p>
 
+          <button th:if="${house.status == 'SOLDED'}"
+                  class="btn btn-secondary contact-btn mt-2"
+                  disabled>
+            <i class="fa fa-ban"></i> 房源已售出
+          </button>
+          <button th:unless="${house.status == 'SOLDED'}"
+                  class="btn btn-danger contact-btn mt-2"
+                  data-bs-toggle="modal"
+                  data-bs-target="#bookModal">
+            <i class="fa fa-file-alt"></i> 创建订单
+          </button>
+
           <button class="btn btn-primary contact-btn"
                   th:if="${house.seller != null and house.seller.id != null}"
                   th:data-seller-id="${house.seller.id}"
@@ -160,11 +172,42 @@
             <i class="fa fa-comments"></i> 房东信息不可用
           </button>
 
-          <button class="btn btn-success contact-btn mt-2">
-            <i class="fa fa-heart"></i> 收藏房源
+          <button id="favoriteBtn"
+                  class="btn btn-success contact-btn mt-2"
+                  th:data-house-id="${house.id}"
+                  th:data-favorited="${isFavorited}">
+            <i class="fa fa-heart"></i> <span th:text="${isFavorited ? '已收藏' : '收藏房源'}"></span>
           </button>
         </div>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- 预订弹窗 -->
+<div class="modal fade" id="bookModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">预订房源</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form th:action="@{/orders/create}" method="post">
+        <div class="modal-body">
+          <input type="hidden" name="houseId" th:value="${house.id}">
+          <div class="mb-3">
+            <label for="leaseTerm" class="form-label">租期 (月)</label>
+            <input type="number" class="form-control" id="leaseTerm" name="leaseTerm" value="12" min="1" required>
+          </div>
+          <div class="alert alert-info">
+            <small>注意：预订后需等待房东确认或支付。</small>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+          <button type="submit" class="btn btn-primary">确认预订</button>
+        </div>
+      </form>
     </div>
   </div>
 </div>
@@ -176,6 +219,26 @@ function contactSeller(button) {
     const sellerName = button.getAttribute('data-seller-name');
     window.location.href = '/housing/messages/chat?targetUserId=' + sellerId + '&targetUserNickname=' + encodeURIComponent(sellerName);
 }
+document.addEventListener('DOMContentLoaded', function() {
+  var btn = document.getElementById('favoriteBtn');
+  if (!btn) return;
+  btn.addEventListener('click', function() {
+    var houseId = btn.getAttribute('data-house-id');
+    fetch('/housing/houses/favorite/' + houseId + '/toggle', { method: 'POST' })
+      .then(function(res) { return res.json(); })
+      .then(function(data) {
+        if (data && data.success) {
+          var favorited = !!data.favorited;
+          btn.setAttribute('data-favorited', favorited ? 'true' : 'false');
+          var span = btn.querySelector('span');
+          if (span) { span.textContent = favorited ? '已收藏' : '收藏房源'; }
+        } else {
+          alert(data && data.message ? data.message : '操作失败');
+        }
+      })
+      .catch(function(e) { alert('网络错误'); });
+  });
+});
 </script>
 <script th:src="@{/housing/js/speech-synthesis.js}"></script>
 </body>

@@ -68,6 +68,9 @@
         <li class="nav-item">
           <a class="nav-link active" th:href="@{/houses/my}">我的房源</a>
         </li>
+        <li class="nav-item">
+          <a class="nav-link" th:href="@{/orders/my}">我的订单</a>
+        </li>
       </ul>
     </div>
   </div>
@@ -208,13 +211,13 @@
             </div>
 
             <!-- 现有图片预览 -->
-            <div class="form-group" th:if="${house.images != null and !house.images.isEmpty()}">
+            <div class="form-group" th:if="${house.images != null and !#strings.isEmpty(house.images)}">
               <label class="form-label">现有图片</label>
               <div>
-                <div class="image-preview" th:each="image, stat : ${house.images}">
-                  <img th:src="${image.url}" th:alt="'图片' + ${stat.index + 1}">
+                <div class="image-preview" th:each="imageName, stat : ${#strings.arraySplit(house.images, ',')}">
+                  <img th:src="@{/uploads/houses/{name}(name=${imageName})}" th:alt="'图片' + ${stat.index + 1}">
                   <!-- 可选：添加删除现有图片的功能（需后端支持） -->
-                  <div class="image-remove" th:data-img-id="${image.id}">×</div>
+                  <div class="image-remove" th:data-img-id="${imageName}">×</div>
                 </div>
               </div>
               <small class="form-text text-muted">保留现有图片请不要重新上传，重新上传将覆盖现有图片</small>

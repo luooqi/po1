@@ -79,6 +79,9 @@
                     <a class="nav-link" th:href="@{/houses/my}">我的房源</a>
                 </li>
                 <li class="nav-item" th:if="${user != null}">
+                    <a class="nav-link" th:href="@{/orders/my}">我的订单</a>
+                </li>
+                <li class="nav-item" th:if="${user != null}">
                     <a class="nav-link" th:href="@{/messages}">
                         我的消息
                         <span id="msgDot" class="badge bg-danger" style="display:none; margin-left:4px;">●</span>
